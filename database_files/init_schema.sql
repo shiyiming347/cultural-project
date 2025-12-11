@@ -1,25 +1,18 @@
 -- --------------------------------------------------
 -- init_schema.sql
 -- java_project的数据库初始化脚本
--- 一共七个表
+-- 一共17个表（原有14张 + 新增3张用户评论/评分相关表）
 -- 数据库类型: MySQL
 -- --------------------------------------------------
 
 -- 创建数据库java_project，并切换到该数据库 
 CREATE DATABASE IF NOT EXISTS java_project CHARACTER SET utf8mb4;
 
-
-
 USE java_project;
-
-
 
 -- 设置字符集
 SET NAMES utf8mb4;
 
-
-
-   
 -- --------------------------------------------------
 -- 1. 用户表 (users)
 -- 存储用户信息和权限 
@@ -31,10 +24,6 @@ CREATE TABLE IF NOT EXISTS `users` (
   `role` ENUM('普通用户', '管理员') NOT NULL DEFAULT '普通用户' COMMENT '角色（普通用户或系统管理员）',
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '注册时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
-
-
-
-
 
 -- --------------------------------------------------
 -- 2. 文化资源表 (cultural_resources)
@@ -61,10 +50,6 @@ CREATE TABLE IF NOT EXISTS `cultural_resources` (
   CONSTRAINT `fk_cr_upload_user` FOREIGN KEY (`upload_user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文化资源表';
 
-
-
-
-
 -- --------------------------------------------------
 -- 3. 文化实体表 (cultural_entities)
 -- 存储从资源中提取出的结构化实体信息。
@@ -86,10 +71,6 @@ CREATE TABLE IF NOT EXISTS `cultural_entities` (
   INDEX `idx_entity_type` (`entity_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文化实体表';
 
-
-
-
-
 -- --------------------------------------------------
 -- 4. 关系表 (entity_relationships)
 -- 存储实体与实体之间的关系，用于构建知识图谱。
@@ -110,10 +91,6 @@ CREATE TABLE IF NOT EXISTS `entity_relationships` (
   INDEX `idx_relationship_type` (`relationship_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='实体关系表';
 
-
-
-
-
 -- --------------------------------------------------
 -- 5. 用户行为日志表 (user_behavior_logs)
 -- 追踪用户的各类行为。
@@ -129,10 +106,6 @@ CREATE TABLE IF NOT EXISTS `user_behavior_logs` (
   INDEX `idx_behavior_type` (`behavior_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户行为日志表';
 
-
-
-
-
 -- --------------------------------------------------
 -- 6. 问答会话表 (qa_sessions)
 -- 存储会话信息，用于上下文管理。
@@ -144,10 +117,6 @@ CREATE TABLE IF NOT EXISTS `qa_sessions` (
   `summary` TEXT COMMENT '会话摘要（用于上下文管理）',
   FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='问答会话表';
-
-
-
-
 
 -- --------------------------------------------------
 -- 7. 问答消息表 (qa_messages)
@@ -163,10 +132,6 @@ CREATE TABLE IF NOT EXISTS `qa_messages` (
   FOREIGN KEY (`session_id`) REFERENCES `qa_sessions`(`id`) ON DELETE CASCADE,
   INDEX `idx_session` (`session_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='问答消息表';
-
-
-
-
 
 -- --------------------------------------------------
 -- 8. 标注任务表 (annotation_tasks)
@@ -184,10 +149,6 @@ CREATE TABLE IF NOT EXISTS `annotation_tasks` (
   INDEX `idx_status` (`status`),
   INDEX `idx_resource_source` (`resource_source`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='标注任务表';
-
-
-
-
 
 -- --------------------------------------------------
 -- 9. 标注记录表 (annotation_records)
@@ -211,10 +172,6 @@ CREATE TABLE IF NOT EXISTS `annotation_records` (
   INDEX `idx_annotator` (`annotator_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='标注记录表';
 
-
-
-
-
 -- --------------------------------------------------
 -- 10. 用户上传资源表 (cultural_resources_from_user)
 -- 用于存储用户上传、等待审核的内容
@@ -235,10 +192,6 @@ CREATE TABLE IF NOT EXISTS `cultural_resources_from_user` (
   UNIQUE KEY `uk_content_hash` (`content_hash`) COMMENT '哈希唯一索引，防止重复上传'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户上传资源待审表';
 
-
-
-
-
 -- --------------------------------------------------
 -- 11. AIGC文化资源表 (AIGC_cultural_resources)
 -- 专门存储由AIGC生成的文化资源，结构与主资源表一致
@@ -256,10 +209,6 @@ CREATE TABLE IF NOT EXISTS `AIGC_cultural_resources` (
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AIGC生成的文化资源表';
 
-
-
-
-
 -- --------------------------------------------------
 -- 12. AIGC生成图像表 (AIGC_graph)
 -- 存储AIGC生成的图像的元数据
@@ -273,10 +222,6 @@ CREATE TABLE IF NOT EXISTS `AIGC_graph` (
   `tags` JSON COMMENT '标签 (JSON数组格式, e.g., ["风景", "水墨画"])'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AIGC生成图像元数据表';
 
-
-
-
-
 -- --------------------------------------------------
 -- 13. 爬虫抓取图像表 (crawled_images)
 -- 存储爬虫抓取的图像元数据
@@ -289,10 +234,6 @@ CREATE TABLE IF NOT EXISTS `crawled_images` (
   `crawl_time` TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '抓取时间',
   `tags` JSON COMMENT '标签 (使用JSON数组格式, e.g., ["京剧", "脸谱"])'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='爬虫抓取图像元数据表';
-
-
-
-
 
 -- --------------------------------------------------
 -- 14. AIGC文化实体表 (AIGC_cultural_entities)
@@ -315,128 +256,121 @@ CREATE TABLE IF NOT EXISTS `AIGC_cultural_entities` (
   INDEX `idx_entity_type` (`entity_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AIGC生成的文化实体表';
 
+-- --------------------------------------------------
+-- 15. 用户评分表 (user_ratings)
+-- 存储用户对文化资源的评分数据
+-- --------------------------------------------------
+CREATE TABLE IF NOT EXISTS `user_ratings` (
+  `id` BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '唯一主键',
+  `resource_id` BIGINT NOT NULL COMMENT '关联文化资源ID（对应cultural_resources表id）',
+  `user_id` BIGINT NOT NULL COMMENT '关联用户ID（对应users表id）',
+  `rating` TINYINT NOT NULL COMMENT '评分（1-5分，5分为最佳）',
+  `rating_dimension` VARCHAR(50) DEFAULT 'overall' COMMENT '评分维度（overall：综合评分，accuracy：内容准确性，usefulness：实用性，completeness：完整性）',
+  `rated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '评分时间',
+  -- 唯一约束：同一用户对同一资源的同一维度只能评一次
+  UNIQUE KEY `uk_user_resource_dimension` (`user_id`, `resource_id`, `rating_dimension`),
+  -- 外键关联，删除资源/用户时级联删除评分
+  FOREIGN KEY (`resource_id`) REFERENCES `cultural_resources`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  -- 索引优化查询
+  INDEX `idx_resource_id` (`resource_id`),
+  INDEX `idx_user_id` (`user_id`),
+  INDEX `idx_rating` (`rating`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户评分表';
 
+-- --------------------------------------------------
+-- 16. 用户评论表 (user_comments)
+-- 存储用户对文化资源的评论数据
+-- --------------------------------------------------
+CREATE TABLE IF NOT EXISTS `user_comments` (
+  `id` BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '唯一主键',
+  `resource_id` BIGINT NOT NULL COMMENT '关联文化资源ID（对应cultural_resources表id）',
+  `user_id` BIGINT NOT NULL COMMENT '关联用户ID（对应users表id）',
+  `comment_content` TEXT NOT NULL COMMENT '评论内容',
+  `comment_status` VARCHAR(20) DEFAULT 'approved' COMMENT '评论状态（pending：待审核，approved：已通过，rejected：已驳回）',
+  `is_academic_discussion` TINYINT DEFAULT 0 COMMENT '是否学术讨论（0：否，1：是）',
+  `reviewer_id` BIGINT NULL COMMENT '审核人ID（关联users表id，管理员）',
+  `reviewed_at` TIMESTAMP NULL COMMENT '审核时间',
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '评论创建时间',
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '评论更新时间',
+  -- 外键关联，删除资源/用户时级联删除评论
+  FOREIGN KEY (`resource_id`) REFERENCES `cultural_resources`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`reviewer_id`) REFERENCES `users`(`id`) ON DELETE SET NULL,
+  -- 索引优化查询
+  INDEX `idx_resource_id` (`resource_id`),
+  INDEX `idx_user_id` (`user_id`),
+  INDEX `idx_comment_status` (`comment_status`),
+  INDEX `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户评论表';
 
-
+-- --------------------------------------------------
+-- 17. 评论回复表 (comment_replies)
+-- 存储用户对评论的回复数据
+-- --------------------------------------------------
+CREATE TABLE IF NOT EXISTS `comment_replies` (
+  `id` BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '唯一主键',
+  `comment_id` BIGINT NOT NULL COMMENT '关联评论ID（对应user_comments表id）',
+  `reply_user_id` BIGINT NOT NULL COMMENT '回复用户ID（对应users表id）',
+  `reply_content` TEXT NOT NULL COMMENT '回复内容',
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '回复创建时间',
+  -- 外键关联，删除评论/用户时级联删除回复
+  FOREIGN KEY (`comment_id`) REFERENCES `user_comments`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`reply_user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  -- 索引优化查询
+  INDEX `idx_comment_id` (`comment_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='评论回复表';
 
 -- --------------------------------------------------
 -- 创建角色和权限
 -- --------------------------------------------------
 
-
-
-
 -- 创建管理员角色并赋予所有权限（可转移权限）
 -- create role 'manager'@'%';
-
-
-
 grant all privileges on java_project.* to 'manager'@'%' with grant option;
-
-
-
-
 
 -- 创建普通用户角色并赋予所有权限（但不可转移权限）
 -- 普通用户和管理员都拥有所有权限，但普通用户的权限不可转移
 -- create role 'users'@'%';
-
-
-
 grant all privileges on java_project.* to 'users'@'%';
 
 -- 注意：没有 with grant option，所以普通用户不能转移权限给其他用户
-
-
-
-
 
 -- --------------------------------------------------
 -- 创建视图
 -- --------------------------------------------------
 
-
-
-
 -- 为每个表创建只读视图，便于统一查询与权限控制
 CREATE OR REPLACE VIEW v_users AS SELECT * FROM users;
-
-
-
 CREATE OR REPLACE VIEW v_cultural_resources AS SELECT * FROM cultural_resources;
-
-
-
 CREATE OR REPLACE VIEW v_cultural_entities AS SELECT * FROM cultural_entities;
-
-
-
 CREATE OR REPLACE VIEW v_entity_relationships AS SELECT * FROM entity_relationships;
-
-
-
 CREATE OR REPLACE VIEW v_user_behavior_logs AS SELECT * FROM user_behavior_logs;
-
-
-
 CREATE OR REPLACE VIEW v_qa_sessions AS SELECT * FROM qa_sessions;
-
-
-
 CREATE OR REPLACE VIEW v_qa_messages AS SELECT * FROM qa_messages;
-
-
-
 CREATE OR REPLACE VIEW v_annotation_tasks AS SELECT * FROM annotation_tasks;
-
-
-
 CREATE OR REPLACE VIEW v_annotation_records AS SELECT * FROM annotation_records;
-
-
-
 CREATE OR REPLACE VIEW v_cultural_resources_from_user AS SELECT * FROM cultural_resources_from_user;
-
-
-
 CREATE OR REPLACE VIEW v_AIGC_cultural_resources AS SELECT * FROM AIGC_cultural_resources;
-
-
-
 CREATE OR REPLACE VIEW v_AIGC_graph AS SELECT * FROM AIGC_graph;
-
-
-
 CREATE OR REPLACE VIEW v_crawled_images AS SELECT * FROM crawled_images;
-
-
-
 CREATE OR REPLACE VIEW v_AIGC_cultural_entities AS SELECT * FROM AIGC_cultural_entities;
-
-
-
-
+-- 新增评论/评分相关视图
+CREATE OR REPLACE VIEW v_user_ratings AS SELECT * FROM user_ratings;
+CREATE OR REPLACE VIEW v_user_comments AS SELECT * FROM user_comments;
+CREATE OR REPLACE VIEW v_comment_replies AS SELECT * FROM comment_replies;
 
 -- --------------------------------------------------
 -- 索引说明
 -- --------------------------------------------------
 
-
-
-
 -- 索引：主键已自动创建聚簇索引；如需额外索引可在此追加（示例）
 -- CREATE INDEX idx_cr_title ON cultural_resources(title);
-
-
-
 
 -- --------------------------------------------------
 -- 数据迁移和字段更新
 -- 用于更新现有数据库的字段类型和数据
 -- --------------------------------------------------
-
-
-
 
 -- 1. 更新cultural_entities表的entity_type字段为ENUM类型
 -- 首先将现有数据中不符合枚举值的类型改为"其他"
@@ -549,9 +483,6 @@ DEALLOCATE PREPARE stmt;
 UPDATE `annotation_tasks` 
 SET `resource_source` = 'cultural_resources' 
 WHERE `resource_source` IS NULL OR `resource_source` = '';
-
-
-
 
 -- --------------------------------------------------
 -- 修复cultural_resources表的外键约束，允许删除用户时自动将upload_user_id设为NULL
